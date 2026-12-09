@@ -184,8 +184,7 @@ pipeline {
             steps {
                 sh """
                     docker run --rm -i \\
-                        --network host \\
-                        -e SMOKE_TARGET_URL=${env.STAGING_URL} \\
+                        -e SMOKE_TARGET_URL=http://host.docker.internal:8081 \\
                         ${env.IMAGE_NAME}:${params.IMAGE_TAG} \\
                         python - <<'PY'
 import json
