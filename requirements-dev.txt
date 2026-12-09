@@ -1,0 +1,7 @@
+# Зависимости для разработки и CI (линтеры, тесты, HTTP-клиент)
+-r requirements.txt
+
+pytest==8.2.2
+pytest-cov==5.0.0
+flake8==7.0.0
+requests==2.32.3

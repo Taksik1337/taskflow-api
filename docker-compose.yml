@@ -1,0 +1,49 @@
+# Локальная имитация двух окружений TaskFlow API.
+#   staging    — http://localhost:8081 (образ taskflow-api:staging)
+#   production — http://localhost:8080 (образ taskflow-api:production)
+#
+# Запуск: docker compose up -d --build
+# Остановка: docker compose down
+
+services:
+  staging:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: taskflow-api:staging
+    container_name: taskflow-staging
+    environment:
+      APP_ENV: staging
+      APP_NAME: TaskFlow API (staging)
+      BUILD_DATE: ${BUILD_DATE:-local}
+      GIT_COMMIT: ${GIT_COMMIT:-local}
+    ports:
+      - "8081:8000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  production:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: taskflow-api:production
+    container_name: taskflow-production
+    environment:
+      APP_ENV: production
+      APP_NAME: TaskFlow API (production)
+      BUILD_DATE: ${BUILD_DATE:-local}
+      GIT_COMMIT: ${GIT_COMMIT:-local}
+    ports:
+      - "8080:8000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

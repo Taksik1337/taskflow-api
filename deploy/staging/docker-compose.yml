@@ -1,0 +1,30 @@
+# Окружение staging: порт 8081, отдельная сеть и имя контейнера.
+# Запуск: docker compose -f deploy/staging/docker-compose.yml up -d --build
+
+services:
+  taskflow-staging:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    image: taskflow-api:${IMAGE_TAG:-staging}
+    container_name: taskflow-staging
+    environment:
+      APP_ENV: staging
+      APP_NAME: TaskFlow API (staging)
+      BUILD_DATE: ${BUILD_DATE:-local}
+      GIT_COMMIT: ${GIT_COMMIT:-local}
+    ports:
+      - "8081:8000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - taskflow-staging
+
+networks:
+  taskflow-staging:
+    driver: bridge

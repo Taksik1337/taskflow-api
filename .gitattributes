@@ -1,0 +1,17 @@
+# Единые окончания строк: в Linux-контейнерах и на агенте Jenkins CRLF ломает
+# shebang и Makefile, поэтому для скриптов и конфигов фиксируем LF.
+* text=auto
+
+*.py      text eol=lf
+*.sh      text eol=lf
+*.yml     text eol=lf
+*.yaml    text eol=lf
+*.md      text eol=lf
+*.txt     text eol=lf
+Dockerfile text eol=lf
+Makefile   text eol=lf
+Jenkinsfile       text eol=lf
+Jenkinsfile.basic text eol=lf
+.gitignore        text eol=lf
+.dockerignore     text eol=lf
+.flake8           text eol=lf

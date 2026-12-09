@@ -1,0 +1,88 @@
+# GitHub Actions — альтернатива Jenkins для того же проекта.
+# Демонстрирует эквивалентность пайплайна: линт, тесты, сборка и smoke-проверка образа.
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    name: Линт и модульные тесты
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Установка Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Установка зависимостей
+        run: pip install -r requirements-dev.txt
+
+      - name: Линт (flake8)
+        run: flake8 app tests --max-line-length=120
+
+      - name: Модульные тесты (pytest + coverage)
+        run: |
+          mkdir -p reports
+          pytest -q --junitxml=reports/junit.xml \
+            --cov=app --cov-report=xml:reports/coverage.xml --cov-report=term-missing
+
+      - name: Публикация артефактов тестов
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: reports/
+          if-no-files-found: ignore
+
+  docker-build:
+    name: Сборка и smoke-проверка образа
+    runs-on: ubuntu-latest
+    needs: lint-and-test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Настройка Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Сборка Docker-образа
+        run: |
+          docker build \
+            --build-arg BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --build-arg GIT_COMMIT="${GITHUB_SHA::7}" \
+            -t taskflow-api:ci .
+
+      - name: Запуск контейнера
+        run: docker run -d --name taskflow-ci -p 8081:8000 taskflow-api:ci
+
+      - name: Smoke-проверка /health
+        run: |
+          curl --fail --silent --show-error \
+            --retry 15 --retry-delay 2 --retry-connrefused \
+            http://localhost:8081/health
+
+      - name: Smoke-проверка /api/v1/version
+        run: |
+          curl --fail --silent --show-error \
+            --retry 15 --retry-delay 2 --retry-connrefused \
+            http://localhost:8081/api/v1/version
+
+      - name: Логи контейнера при ошибке
+        if: failure()
+        run: docker logs taskflow-ci
+
+      - name: Остановка контейнера
+        if: always()
+        run: docker rm -f taskflow-ci || true

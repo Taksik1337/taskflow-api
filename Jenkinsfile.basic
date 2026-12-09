@@ -1,0 +1,73 @@
+// ============================================================================
+// Jenkinsfile.basic — упрощённый (базовый) вариант пайплайна ПР4.
+// Цепочка: checkout -> сборка -> тесты -> деплой.
+// Подходит для первого запуска, когда усложнённый Jenkinsfile ещё не разобран.
+// ============================================================================
+
+pipeline {
+    agent { label 'docker' }
+
+    options {
+        timestamps()
+        buildDiscarder(logRotator(numToKeepStr: '5'))
+        timeout(time: 20, unit: 'MINUTES')
+    }
+
+    environment {
+        IMAGE_NAME = 'taskflow-api'
+        IMAGE_TAG = 'basic'
+        STAGING_URL = 'http://localhost:8081'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+                sh 'git log -1 --oneline'
+            }
+        }
+
+        stage('Сборка') {
+            steps {
+                sh 'docker build -t "$IMAGE_NAME:$IMAGE_TAG" .'
+                sh 'docker image ls "$IMAGE_NAME:$IMAGE_TAG"'
+            }
+        }
+
+        stage('Тесты') {
+            steps {
+                sh '''
+                    docker run --rm --user root \
+                        -v "$WORKSPACE":/workspace \
+                        -w /workspace \
+                        "$IMAGE_NAME:$IMAGE_TAG" \
+                        sh -c 'pip install --no-cache-dir -q -r requirements-dev.txt
+                               && mkdir -p reports
+                               && flake8 app tests --max-line-length=120
+                               && pytest -q --junitxml=reports/junit.xml'
+                '''
+            }
+        }
+
+        stage('Деплой') {
+            steps {
+                sh 'IMAGE_TAG="$IMAGE_TAG" docker compose -f deploy/staging/docker-compose.yml up -d'
+                sh 'curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-connrefused "$STAGING_URL/health"'
+                echo "Дымовая проверка staging пройдена: ${env.STAGING_URL}/health"
+            }
+        }
+    }
+
+    post {
+        always {
+            junit allowEmptyResults: true, testResults: 'reports/junit.xml'
+            archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true
+        }
+        success {
+            echo 'Базовый пайплайн завершён успешно: образ собран, тесты пройдены, staging обновлён'
+        }
+        failure {
+            echo 'Базовый пайплайн завершился с ошибкой — смотрите лог неуспешной стадии'
+        }
+    }
+}
