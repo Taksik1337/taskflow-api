@@ -44,6 +44,7 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD curl -fsS http://127.0.0.1:8000/health || exit 1
 
-# 2 воркера gunicorn достаточно для лабораторного окружения; таймаут 30 с.
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "4", \
+# Один процесс gunicorn: хранилище задач в памяти, иначе воркеры видят разные данные.
+# При переходе на PostgreSQL/Redis число воркеров можно увеличить до 2-4.
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "1", "--threads", "4", \
      "--timeout", "30", "--access-logfile", "-", "--error-logfile", "-", "app.main:app"]
