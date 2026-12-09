@@ -120,13 +120,13 @@ pipeline {
                         -e BUILD_DATE="${env.BUILD_DATE}" \\
                         -e GIT_COMMIT="${env.GIT_COMMIT}" \\
                         ${env.IMAGE_NAME}:${params.IMAGE_TAG} \\
-                        sh -c 'pip install --no-cache-dir -q -r requirements-dev.txt
-                               && mkdir -p reports
-                               && pytest -q --maxfail=1
-                                  --junitxml=reports/junit.xml
-                                  --cov=app --cov-report=xml:reports/coverage.xml
-                                  --cov-report=term-missing
-                               && chmod -R a+rwX reports'
+                        sh -c '
+                            pip install --no-cache-dir -q -r requirements-dev.txt
+                            mkdir -p reports
+                            pytest -q --maxfail=1 --junitxml=reports/junit.xml \
+                                --cov=app --cov-report=xml:reports/coverage.xml --cov-report=term-missing
+                            chmod -R a+rwX reports
+                        '
                 """
                 echo "Результаты тестов: reports/junit.xml, покрытие: reports/coverage.xml"
             }
