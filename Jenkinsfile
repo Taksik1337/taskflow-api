@@ -1,9 +1,9 @@
-// ============================================================================
+﻿// ============================================================================
 // Jenkinsfile — декларативный пайплайн TaskFlow API (усложнённый вариант ПР4).
 //
 // Стадии: Checkout -> Build image -> Lint -> Unit tests -> Публикация образа
 //         -> Deploy staging -> Smoke test staging -> Приёмочные тесты staging
-//         -> Ручное подтверждение -> Deploy production -> Smoke test production
+//         -> Ручное подтверждение -> Deploy production -> Smoke test production.
 //         -> Очистка.
 //
 // Требования к агенту: метка 'docker', установленные docker + docker compose.
@@ -18,7 +18,6 @@ pipeline {
         buildDiscarder(logRotator(numToKeepStr: '10', artifactNumToKeepStr: '5'))
         timeout(time: 30, unit: 'MINUTES')
         disableConcurrentBuilds()
-        ansiColor('xterm')
     }
 
     parameters {
@@ -268,22 +267,17 @@ PY
             }
         }
 
-        stage('Очистка') {
-            when { always() }
-            steps {
-                sh '''
-                    docker compose -f deploy/staging/docker-compose.yml down --remove-orphans || true
-                    docker compose -f deploy/production/docker-compose.yml down --remove-orphans || true
-                '''
-            }
-        }
     }
 
     post {
         always {
             junit allowEmptyResults: true, testResults: 'reports/junit.xml'
             archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true, fingerprint: true
-            sh 'docker system prune -f || true'
+            sh '''
+                docker compose -f deploy/staging/docker-compose.yml down --remove-orphans || true
+                docker compose -f deploy/production/docker-compose.yml down --remove-orphans || true
+                docker system prune -f || true
+            '''
             echo "Пайплайн завершён. Результат: ${currentBuild.currentResult}"
         }
         success {
