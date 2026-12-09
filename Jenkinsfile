@@ -50,6 +50,9 @@ pipeline {
         STAGING_URL = 'http://localhost:8081'
         PROD_URL = 'http://localhost:8080'
         DOCKER_BUILDKIT = '1'
+        // Git Bash на Windows не должен преобразовывать пути вида /workspace
+        MSYS_NO_PATHCONV = '1'
+        MSYS2_ARG_CONV_EXCL = '*'
     }
 
     stages {
